@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Mi Tienda</title>
+
+<style>
+
+body{
+font-family: Arial, sans-serif;
+background:#f4f4f4;
+margin:0;
+padding:0;
+}
+
+header{
+background:#222;
+color:white;
+padding:15px;
+text-align:center;
+font-size:24px;
+}
+
+.container{
+width:90%;
+max-width:1000px;
+margin:auto;
+margin-top:30px;
+}
+
+.formulario{
+background:white;
+padding:20px;
+border-radius:8px;
+box-shadow:0 2px 5px rgba(0,0,0,0.2);
+margin-bottom:30px;
+}
+
+input{
+padding:10px;
+margin:5px;
+width:200px;
+}
+
+button{
+padding:10px 15px;
+border:none;
+background:#28a745;
+color:white;
+border-radius:5px;
+cursor:pointer;
+}
+
+button:hover{
+background:#218838;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+gap:20px;
+}
+
+.card{
+background:white;
+border-radius:8px;
+padding:15px;
+box-shadow:0 2px 6px rgba(0,0,0,0.2);
+text-align:center;
+}
+
+.card h3{
+margin:10px 0;
+}
+
+.precio{
+color:#28a745;
+font-size:18px;
+font-weight:bold;
+}
+
+.card button{
+margin:5px;
+background:#007bff;
+}
+
+.eliminar{
+background:#dc3545;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+🛒 Mi Tienda
+</header>
+
+<div class="container">
+
+<div class="formulario">
+
+<h2>Agregar / Editar Producto</h2>
+
+<input type="text" id="nombre" placeholder="Nombre del producto">
+<input type="number" id="precio" placeholder="Precio">
+
+<button onclick="guardarProducto()">Guardar</button>
+
+</div>
+
+<h2>Productos</h2>
+
+<div class="grid" id="productos"></div>
+
+</div>
+
+<script>
+
+let productoEditando = null
+
+async function cargarProductos(){
+
+const res = await fetch('/productos')
+const productos = await res.json()
+
+const contenedor = document.getElementById('productos')
+
+contenedor.innerHTML=''
+
+productos.forEach(p=>{
+
+const card=document.createElement('div')
+card.className='card'
+
+card.innerHTML=`
+
+<h3>${p.nombre}</h3>
+
+<p class="precio">$${p.precio}</p>
+
+<button onclick="editarProducto(${p.id},'${p.nombre}',${p.precio})">Editar</button>
+
+<button class="eliminar" onclick="eliminarProducto(${p.id})">Eliminar</button>
+
+`
+
+contenedor.appendChild(card)
+
+})
+
+}
+
+async function guardarProducto(){
+
+const nombre=document.getElementById('nombre').value
+const precio=document.getElementById('precio').value
+
+if(productoEditando){
+
+await fetch(`/productos/${productoEditando}`,{
+
+method:'PUT',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({nombre,precio})
+
+})
+
+productoEditando=null
+
+}else{
+
+await fetch('/productos',{
+
+method:'POST',
+
+headers:{
+'Content-Type':'application/json'
+},
+
+body:JSON.stringify({nombre,precio})
+
+})
+
+}
+
+document.getElementById('nombre').value=''
+document.getElementById('precio').value=''
+
+cargarProductos()
+
+}
+
+function editarProducto(id,nombre,precio){
+
+productoEditando=id
+
+document.getElementById('nombre').value=nombre
+document.getElementById('precio').value=precio
+
+}
+
+async function eliminarProducto(id){
+
+await fetch(`/productos/${id}`,{
+method:'DELETE'
+})
+
+cargarProductos()
+
+}
+
+cargarProductos()
+
+</script>
+
+</body>
+</html>
